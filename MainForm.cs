@@ -9,6 +9,7 @@ internal sealed class MainForm : Form
     private readonly CheckBox _includeUninstalled = new() { Text = "导入未下载的 Epic 游戏", AutoSize = true, Checked = true };
     private readonly CheckBox _downloadArtwork = new() { Text = "使用 Epic 封面图", AutoSize = true, Checked = true };
     private readonly CheckBox _preferChineseTitles = new() { Text = "有中文标题时优先使用中文", AutoSize = true, Checked = true };
+    private readonly CheckBox _createEpicCollection = new() { Text = "导入后放入 Steam 的 EPIC 分类", AutoSize = true, Checked = true };
     private readonly CheckBox _restartSteam = new() { Text = "导入后重新打开 Steam", AutoSize = true, Checked = true };
     private readonly Button _detectButton = new() { Text = "重新检测路径", AutoSize = true };
     private readonly Button _importButton = new() { Text = "一键导入到 Steam", AutoSize = true, Height = 36 };
@@ -61,6 +62,7 @@ internal sealed class MainForm : Form
         options.Controls.Add(_includeUninstalled);
         options.Controls.Add(_downloadArtwork);
         options.Controls.Add(_preferChineseTitles);
+        options.Controls.Add(_createEpicCollection);
         options.Controls.Add(_restartSteam);
         layout.Controls.Add(options, 0, 4);
         layout.SetColumnSpan(options, 3);
@@ -109,6 +111,7 @@ internal sealed class MainForm : Form
         _includeUninstalled.Checked = _config.IncludeUninstalled;
         _downloadArtwork.Checked = _config.DownloadArtwork;
         _preferChineseTitles.Checked = _config.PreferChineseTitles;
+        _createEpicCollection.Checked = _config.CreateEpicCollection;
         _restartSteam.Checked = _config.RestartSteam;
         RefreshUsers();
         AppendLog(overwrite ? "已重新检测路径。" : "已加载配置。");
@@ -171,6 +174,7 @@ internal sealed class MainForm : Form
         _config.IncludeUninstalled = _includeUninstalled.Checked;
         _config.DownloadArtwork = _downloadArtwork.Checked;
         _config.PreferChineseTitles = _preferChineseTitles.Checked;
+        _config.CreateEpicCollection = _createEpicCollection.Checked;
         _config.RestartSteam = _restartSteam.Checked;
         return _config;
     }

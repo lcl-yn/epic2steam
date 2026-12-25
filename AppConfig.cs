@@ -15,6 +15,7 @@ internal sealed class AppConfig
     public bool IncludeUninstalled { get; set; } = true;
     public bool DownloadArtwork { get; set; } = true;
     public bool PreferChineseTitles { get; set; } = true;
+    public bool CreateEpicCollection { get; set; } = true;
     public bool RestartSteam { get; set; } = true;
 
     [JsonIgnore]
@@ -27,6 +28,10 @@ internal sealed class AppConfig
         {
             var json = File.ReadAllText(ConfigPath);
             config = JsonSerializer.Deserialize<AppConfig>(json) ?? new AppConfig();
+            if (!json.Contains("CreateEpicCollection", StringComparison.Ordinal))
+            {
+                config.CreateEpicCollection = true;
+            }
         }
         else
         {

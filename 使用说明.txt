@@ -14,4 +14,5 @@ Epic 游戏导入 Steam
 - 未下载的游戏从 Steam 启动时，会打开 Epic 去安装
 - 封面使用 Epic 自己的图片，不需要 SteamGridDB
 - 如果 Epic 提供了中文标题，会优先用中文导入 Steam
+- 默认会把导入的游戏放进 Steam 的 EPIC 分类
 - 路径会保存到 config.json，下次自动带出

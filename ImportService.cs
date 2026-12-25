@@ -82,6 +82,15 @@ internal static class ImportService
 
             SteamShortcuts.Write(shortcutsPath, existing);
             log($"已写入 Steam 用户 {userId} 的快捷方式: {games.Count} 个");
+
+            if (config.CreateEpicCollection)
+            {
+                SteamCollectionService.PutGamesInEpicCollection(
+                    config.SteamDir,
+                    userId,
+                    imported.Select(item => item.AppId).ToList(),
+                    log);
+            }
         }
 
         var artworkCount = 0;
