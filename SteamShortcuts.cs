@@ -78,19 +78,42 @@ internal static class SteamShortcuts
 
     public static SteamShortcut CreateEpicShortcut(EpicGame game, string epicLauncher)
     {
-        var startDir = Path.GetDirectoryName(epicLauncher) ?? "";
+        // 已下载的游戏指向 Epic 启动器。未下载游戏的亮暗由 Steam 启动后的安装标记决定。
+        // 未下载的游戏仍指向占位路径，避免误启动到启动器本身。
+        var exe = game.Installed ? epicLauncher : GetNotInstalledExePath(game);
+        var startDir = game.Installed
+            ? Path.GetDirectoryName(epicLauncher) ?? ""
+            : Path.GetDirectoryName(exe) ?? "";
         var shortcut = new SteamShortcut
         {
             AppName = game.Title,
-            Exe = epicLauncher,
+            Exe = exe,
             StartDir = startDir,
-            Icon = epicLauncher,
+            Icon = File.Exists(epicLauncher) ? epicLauncher : exe,
             LaunchOptions = game.LaunchUri,
             DevkitGameId = ToolTag,
             Tags = [ToolTag, "EGS", game.Installed ? "Installed" : "Not Installed"]
         };
         shortcut.AppId = CalculateAppId(shortcut.Exe, shortcut.AppName);
         return shortcut;
+    }
+
+    public static string GetNotInstalledExePath(EpicGame game)
+    {
+        var folder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Epic2Steam",
+            "not-installed",
+            SanitizePathPart(game.AppName));
+        return Path.Combine(folder, "not-installed.exe");
+    }
+
+    private static string SanitizePathPart(string value)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var chars = value.Select(ch => invalid.Contains(ch) ? '_' : ch).ToArray();
+        var cleaned = new string(chars).Trim();
+        return string.IsNullOrWhiteSpace(cleaned) ? "unknown" : cleaned;
     }
 
     private static SteamShortcut FromMap(Dictionary<string, VdfNode> map)

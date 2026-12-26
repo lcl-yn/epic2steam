@@ -11,6 +11,8 @@ internal sealed class MainForm : Form
     private readonly CheckBox _preferChineseTitles = new() { Text = "有中文标题时优先使用中文", AutoSize = true, Checked = true };
     private readonly CheckBox _createEpicCollection = new() { Text = "导入后放入 Steam 的 EPIC 分类", AutoSize = true, Checked = true };
     private readonly CheckBox _restartSteam = new() { Text = "导入后重新打开 Steam", AutoSize = true, Checked = true };
+    private readonly CheckBox _markUninstalledDim = new() { Text = "Steam 打开后，未下载的 Epic 游戏显示为暗色", AutoSize = true, Checked = true };
+    private readonly Label _markStatus = new() { AutoSize = true, Text = "标记状态：尚未检查" };
     private readonly Button _detectButton = new() { Text = "重新检测路径", AutoSize = true };
     private readonly Button _importButton = new() { Text = "一键导入到 Steam", AutoSize = true, Height = 36 };
     private readonly TextBox _log = new()
@@ -23,6 +25,7 @@ internal sealed class MainForm : Form
 
     private AppConfig _config = new();
     private bool _busy;
+    private readonly System.Windows.Forms.Timer _statusTimer = new() { Interval = 3000 };
 
     public MainForm()
     {
@@ -43,11 +46,10 @@ internal sealed class MainForm : Form
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
-        for (var i = 0; i < 7; i++)
+        for (var i = 0; i < 8; i++)
         {
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         }
-        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         AddPathRow(layout, 0, "Steam 目录", _steamDir, BrowseFolder);
@@ -64,27 +66,38 @@ internal sealed class MainForm : Form
         options.Controls.Add(_preferChineseTitles);
         options.Controls.Add(_createEpicCollection);
         options.Controls.Add(_restartSteam);
+        options.Controls.Add(_markUninstalledDim);
         layout.Controls.Add(options, 0, 4);
         layout.SetColumnSpan(options, 3);
+
+        layout.Controls.Add(_markStatus, 0, 5);
+        layout.SetColumnSpan(_markStatus, 3);
 
         var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
         buttons.Controls.Add(_detectButton);
         buttons.Controls.Add(_importButton);
-        layout.Controls.Add(buttons, 0, 5);
+        layout.Controls.Add(buttons, 0, 6);
         layout.SetColumnSpan(buttons, 3);
 
-        layout.Controls.Add(new Label { Text = "运行日志", AutoSize = true }, 0, 6);
-        layout.Controls.Add(_log, 0, 7);
+        layout.Controls.Add(new Label { Text = "运行日志", AutoSize = true }, 0, 7);
+        layout.Controls.Add(_log, 0, 8);
         layout.SetColumnSpan(_log, 3);
-        layout.SetRowSpan(_log, 2);
 
         Controls.Add(layout);
 
         _detectButton.Click += (_, _) => DetectAndFill(true);
         _importButton.Click += async (_, _) => await ImportAsync();
         _steamDir.Leave += (_, _) => RefreshUsers();
+        _markUninstalledDim.CheckedChanged += (_, _) => ApplyMarkOption();
+        _statusTimer.Tick += (_, _) => RefreshMarkStatus();
 
-        Load += (_, _) => DetectAndFill(false);
+        Load += (_, _) =>
+        {
+            DetectAndFill(false);
+            RefreshMarkStatus();
+            _statusTimer.Start();
+        };
+        FormClosed += (_, _) => _statusTimer.Stop();
     }
 
     private void AddPathRow(TableLayoutPanel layout, int row, string label, TextBox textBox, Action<TextBox> browse)
@@ -113,8 +126,10 @@ internal sealed class MainForm : Form
         _preferChineseTitles.Checked = _config.PreferChineseTitles;
         _createEpicCollection.Checked = _config.CreateEpicCollection;
         _restartSteam.Checked = _config.RestartSteam;
+        _markUninstalledDim.Checked = _config.MarkUninstalledDim;
         RefreshUsers();
         AppendLog(overwrite ? "已重新检测路径。" : "已加载配置。");
+        RefreshMarkStatus();
     }
 
     private void RefreshUsers()
@@ -176,7 +191,32 @@ internal sealed class MainForm : Form
         _config.PreferChineseTitles = _preferChineseTitles.Checked;
         _config.CreateEpicCollection = _createEpicCollection.Checked;
         _config.RestartSteam = _restartSteam.Checked;
+        _config.MarkUninstalledDim = _markUninstalledDim.Checked;
         return _config;
+    }
+
+    private void ApplyMarkOption()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        var config = CollectConfig();
+        config.Save();
+        SteamWatchService.ApplyEnabled(config.MarkUninstalledDim);
+        AppendLog(config.MarkUninstalledDim
+            ? "已开启：Steam 打开后，未下载的 Epic 游戏会显示为暗色。"
+            : "已关闭未下载游戏的暗色标记。");
+        RefreshMarkStatus();
+    }
+
+    private void RefreshMarkStatus()
+    {
+        var status = SteamWatchService.ReadStatus();
+        _markStatus.Text = string.IsNullOrWhiteSpace(status)
+            ? "标记状态：尚未检查"
+            : "标记状态：" + status;
     }
 
     private void BrowseFolder(TextBox target)

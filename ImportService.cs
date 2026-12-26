@@ -100,10 +100,24 @@ internal static class ImportService
             artworkCount = await ArtworkService.ApplyArtworkAsync(config, imported, log, cancellationToken);
         }
 
+        if (config.MarkUninstalledDim)
+        {
+            SteamWatchService.EnsureDebugPort(config.SteamDir);
+            SteamWatchService.ApplyEnabled(true);
+        }
+        else
+        {
+            SteamWatchService.ApplyEnabled(false);
+        }
+
         if (config.RestartSteam || steamWasRunning)
         {
             log("正在启动 Steam...");
             StartSteam(config.SteamDir);
+            if (config.MarkUninstalledDim)
+            {
+                log("Steam 启动后，会自动把未下载的 Epic 游戏标成未安装。");
+            }
         }
 
         return new ImportResult

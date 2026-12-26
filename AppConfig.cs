@@ -17,6 +17,7 @@ internal sealed class AppConfig
     public bool PreferChineseTitles { get; set; } = true;
     public bool CreateEpicCollection { get; set; } = true;
     public bool RestartSteam { get; set; } = true;
+    public bool MarkUninstalledDim { get; set; } = true;
 
     [JsonIgnore]
     public static string ConfigPath => Path.Combine(AppContext.BaseDirectory, "config.json");
@@ -31,6 +32,11 @@ internal sealed class AppConfig
             if (!json.Contains("CreateEpicCollection", StringComparison.Ordinal))
             {
                 config.CreateEpicCollection = true;
+            }
+
+            if (!json.Contains("MarkUninstalledDim", StringComparison.Ordinal))
+            {
+                config.MarkUninstalledDim = true;
             }
         }
         else

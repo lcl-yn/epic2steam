@@ -16,6 +16,13 @@ static class Program
             return ImportService.RunHeadless();
         }
 
+        if (args.Any(a => string.Equals(a, "--watch", StringComparison.OrdinalIgnoreCase)))
+        {
+            return SteamWatchService.Run();
+        }
+
+        var config = AppConfig.LoadOrDetect();
+        SteamWatchService.ApplyEnabled(config.MarkUninstalledDim);
         ApplicationConfiguration.Initialize();
         Application.Run(new MainForm());
         return 0;
