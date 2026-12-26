@@ -8,7 +8,8 @@ internal static class ArtworkService
         AppConfig config,
         IReadOnlyList<(EpicGame Game, uint AppId)> items,
         Action<string>? log,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<int, int>? progress = null)
     {
         var userIds = ResolveUserIds(config);
         var saved = 0;
@@ -18,8 +19,11 @@ internal static class ArtworkService
             var gridDir = Path.Combine(config.SteamDir, "userdata", userId, "config", "grid");
             Directory.CreateDirectory(gridDir);
 
+            var index = 0;
             foreach (var item in items)
             {
+                index++;
+                progress?.Invoke(index, items.Count);
                 cancellationToken.ThrowIfCancellationRequested();
                 var wrote = 0;
                 wrote += await SaveImageAsync(config, item.Game.PortraitUrl, item.Game.PortraitMd5, Path.Combine(gridDir, $"{item.AppId}p.jpg"), cancellationToken) ? 1 : 0;

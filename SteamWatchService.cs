@@ -70,7 +70,7 @@ internal static class SteamWatchService
                 var result = EpicInstallMarker.ApplyAsync(marks, CancellationToken.None).GetAwaiter().GetResult();
                 if (result != null)
                 {
-                    var summary = $"已安装 {result.MarkedInstalled}，未安装 {result.MarkedUninstalled}，本次改动 {result.Changed}，未匹配 {result.Missing}";
+                    var summary = $"已安装 {result.MarkedInstalled}，未安装 {result.MarkedUninstalled}，本次成功 {result.Changed}，未匹配 {result.Missing}";
                     WriteStatus(summary);
                     if (summary != lastSummary || result.Changed > 0)
                     {

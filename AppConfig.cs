@@ -18,6 +18,7 @@ internal sealed class AppConfig
     public bool CreateEpicCollection { get; set; } = true;
     public bool RestartSteam { get; set; } = true;
     public bool MarkUninstalledDim { get; set; } = true;
+    public bool AutoScrollLog { get; set; } = true;
 
     [JsonIgnore]
     public static string ConfigPath => Path.Combine(AppContext.BaseDirectory, "config.json");
@@ -37,6 +38,11 @@ internal sealed class AppConfig
             if (!json.Contains("MarkUninstalledDim", StringComparison.Ordinal))
             {
                 config.MarkUninstalledDim = true;
+            }
+
+            if (!json.Contains("AutoScrollLog", StringComparison.Ordinal))
+            {
+                config.AutoScrollLog = true;
             }
         }
         else

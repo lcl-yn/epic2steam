@@ -7,7 +7,8 @@ Epic 游戏导入 Steam
    - Epic 启动器: C:\Users\licl\AppData\Local\Epic Games\Launcher\EpicGamesLauncher.exe
    - Epic 数据目录: C:\Users\licl\AppData\Local\com.epicgames.eglv2
 3. 选择 Steam 账号
-4. 点击“一键导入到 Steam”
+4. 需要的话先点“预览游戏”，确认检测到的列表
+5. 点击“一键导入到 Steam”
 
 说明：
 - 会导入 Epic 库里的全部游戏，包括未下载的
@@ -19,4 +20,6 @@ Epic 游戏导入 Steam
 - 封面使用 Epic 自己的图片，不需要 SteamGridDB
 - 如果 Epic 提供了中文标题，会优先用中文导入 Steam
 - 默认会把导入的游戏放进 Steam 的 EPIC 分类
-- 路径会保存到 config.json，下次自动带出
+- 路径和选项会保存到 config.json，下次启动自动恢复
+- 导入过程会显示进度，结束后统计成功、失败、跳过
+- 运行日志里，成功是绿色，警告是橙色，错误是红色

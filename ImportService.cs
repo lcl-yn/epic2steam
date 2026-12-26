@@ -7,7 +7,17 @@ internal sealed class ImportResult
     public int GameCount { get; set; }
     public int InstalledCount { get; set; }
     public int ArtworkCount { get; set; }
+    public int SuccessCount { get; set; }
+    public int FailedCount { get; set; }
+    public int SkippedCount { get; set; }
     public string SteamUserId { get; set; } = "";
+}
+
+internal sealed class ImportProgress
+{
+    public int Current { get; set; }
+    public int Total { get; set; }
+    public string Message { get; set; } = "";
 }
 
 internal static class ImportService
@@ -28,17 +38,24 @@ internal static class ImportService
         }
     }
 
-    public static async Task<ImportResult> RunAsync(AppConfig config, Action<string> log, CancellationToken cancellationToken)
+    public static async Task<ImportResult> RunAsync(
+        AppConfig config,
+        Action<string> log,
+        CancellationToken cancellationToken,
+        Action<ImportProgress>? progress = null)
     {
         Validate(config);
         config.Save();
 
+        Report(progress, 0, 1, "正在读取 Epic 游戏库...");
         log("正在读取 Epic 游戏库...");
         var games = EpicLibrary.LoadGames(config, log);
         if (games.Count == 0)
         {
             throw new InvalidOperationException("没有可导入的 Epic 游戏。");
         }
+
+        var skipped = CountSkipped(config, games.Count);
 
         if (config.PreferChineseTitles)
         {
@@ -61,6 +78,8 @@ internal static class ImportService
         }
 
         var imported = new List<(EpicGame Game, uint AppId)>();
+        var failed = 0;
+        var success = 0;
         foreach (var userId in userIds)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -72,16 +91,30 @@ internal static class ImportService
                 .ToList();
 
             imported.Clear();
+            var written = 0;
             foreach (var game in games)
             {
-                var shortcut = SteamShortcuts.CreateEpicShortcut(game, config.EpicLauncher);
-                existing.RemoveAll(s => s.AppId == shortcut.AppId);
-                existing.Add(shortcut);
-                imported.Add((game, shortcut.AppId));
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    var shortcut = SteamShortcuts.CreateEpicShortcut(game, config.EpicLauncher);
+                    existing.RemoveAll(s => s.AppId == shortcut.AppId);
+                    existing.Add(shortcut);
+                    imported.Add((game, shortcut.AppId));
+                    written++;
+                }
+                catch (Exception ex)
+                {
+                    failed++;
+                    log("失败: " + game.Title + "，" + ex.Message);
+                }
+
+                Report(progress, written + failed, games.Count, $"正在写入快捷方式 {written + failed}/{games.Count}");
             }
 
             SteamShortcuts.Write(shortcutsPath, existing);
-            log($"已写入 Steam 用户 {userId} 的快捷方式: {games.Count} 个");
+            success = imported.Count;
+            log($"已写入 Steam 用户 {userId} 的快捷方式: {success} 个");
 
             if (config.CreateEpicCollection)
             {
@@ -97,7 +130,12 @@ internal static class ImportService
         if (config.DownloadArtwork)
         {
             log("正在写入 Epic 封面...");
-            artworkCount = await ArtworkService.ApplyArtworkAsync(config, imported, log, cancellationToken);
+            artworkCount = await ArtworkService.ApplyArtworkAsync(
+                config,
+                imported,
+                log,
+                cancellationToken,
+                (current, total) => Report(progress, current, total, $"正在写入封面 {current}/{total}"));
         }
 
         if (config.MarkUninstalledDim)
@@ -120,13 +158,46 @@ internal static class ImportService
             }
         }
 
+        Report(progress, games.Count, games.Count, "导入完成");
         return new ImportResult
         {
             GameCount = games.Count,
             InstalledCount = games.Count(g => g.Installed),
             ArtworkCount = artworkCount,
+            SuccessCount = success,
+            FailedCount = failed,
+            SkippedCount = skipped,
             SteamUserId = string.Join(",", userIds)
         };
+    }
+
+    private static int CountSkipped(AppConfig config, int importedCount)
+    {
+        if (config.IncludeUninstalled)
+        {
+            return 0;
+        }
+
+        var allConfig = new AppConfig
+        {
+            SteamDir = config.SteamDir,
+            EpicLauncher = config.EpicLauncher,
+            EpicDataDir = config.EpicDataDir,
+            SteamUserId = config.SteamUserId,
+            IncludeUninstalled = true
+        };
+        var allCount = EpicLibrary.LoadGames(allConfig).Count;
+        return Math.Max(0, allCount - importedCount);
+    }
+
+    private static void Report(Action<ImportProgress>? progress, int current, int total, string message)
+    {
+        progress?.Invoke(new ImportProgress
+        {
+            Current = current,
+            Total = Math.Max(total, 1),
+            Message = message
+        });
     }
 
     private static void UniquifyTitles(List<EpicGame> games)
